@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Triangle Hero</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Russo+One&family=New+Rocker&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M16 74 L50 16 L86 84 H26%22 fill=%22none%22 stroke=%22%23f2c14e%22 stroke-width=%2211%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+</head>
+<body>
+    <!-- Vidéo de fond : remplace bg.mp4 par la tienne (sans son, en boucle) -->
+    <video id="bg" src="bg.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <canvas id="stage3d"></canvas>
+    <canvas id="stage"></canvas>
+
+    <!-- HUD en jeu -->
+    <div id="hud" hidden>
+        <div id="song-info">
+            <div class="song-title" id="hud-song">Timo</div>
+            <div class="best">Record <span id="hud-best">1000</span></div>
+        </div>
+
+        <button id="pause-btn" aria-label="Pause"><span></span><span></span></button>
+
+        <!-- Ampli : recettes (afficheur LED), série (voyants + compteur) -->
+        <div id="score-panel" class="plaque amp">
+            <div class="amp-handle" aria-hidden="true"></div>
+            <div class="led-slot">
+                <span class="led-ghost" aria-hidden="true">888888</span>
+                <span class="score" id="score">1000</span>
+                <span class="led-unit">$</span>
+            </div>
+            <div class="amp-face">
+                <!-- 10 voyants : progression vers le multiplicateur suivant (une note = un voyant) -->
+                <div class="streak-lights" id="streak-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="portal" id="portal" data-lv="1">
+                    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M24 72 L50 22 L78 80 H32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <b id="mult">×1</b>
+                </div>
+                <div class="amp-brand">Recettes</div>
+            </div>
+            <div class="odometer"><span class="note-ico" aria-hidden="true">♪</span><span class="combo" id="combo">000</span><small>série</small></div>
+        </div>
+
+        <!-- Jauge à lampes -->
+        <div id="meter" class="plaque">
+            <svg viewBox="0 -50 200 166" aria-hidden="true">
+                <defs>
+                    <linearGradient id="m-steel" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stop-color="#9aa0a8"/>
+                        <stop offset=".25" stop-color="#4a5058"/>
+                        <stop offset=".5" stop-color="#8a9098"/>
+                        <stop offset=".75" stop-color="#2e3238"/>
+                        <stop offset="1" stop-color="#6e747c"/>
+                    </linearGradient>
+                    <radialGradient id="m-fil" cx=".5" cy=".62" r=".55">
+                        <stop offset="0" stop-color="#fff2b0"/>
+                        <stop offset=".25" stop-color="#ffb347" stop-opacity=".95"/>
+                        <stop offset=".7" stop-color="#ff7a10" stop-opacity=".35"/>
+                        <stop offset="1" stop-color="#ff7a10" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="m-glass" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+                        <stop offset=".3" stop-color="#fff" stop-opacity=".05"/>
+                        <stop offset="1" stop-color="#fff" stop-opacity=".18"/>
+                    </linearGradient>
+                    <filter id="m-grunge" x="0" y="0" width="100%" height="100%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
+                        <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.35"/>
+                        <feComposite in="SourceGraphic" operator="in"/>
+                    </filter>
+                    <g id="m-tube">
+                        <rect x="-10" y="-36" width="20" height="40" rx="10" fill="#1a1410" opacity=".55"/>
+                        <ellipse cx="0" cy="-12" rx="13" ry="22" fill="url(#m-fil)" class="tube-glow"/>
+                        <path d="M-4 -2 V-18 Q0 -24 4 -18 V-2" stroke="#ffe7a0" stroke-width="1.6" fill="none"/>
+                        <rect x="-10" y="-36" width="20" height="40" rx="10" fill="url(#m-glass)" stroke="#c9ccd2" stroke-opacity=".55" stroke-width="1.2"/>
+                        <rect x="-12" y="2" width="24" height="9" rx="2" fill="#1b1b1e" stroke="#6e747c" stroke-width="1.5"/>
+                    </g>
+                </defs>
+                <!-- lampes -->
+                <use href="#m-tube" transform="translate(64 6) rotate(-24)"/>
+                <use href="#m-tube" transform="translate(100 -4)"/>
+                <use href="#m-tube" transform="translate(136 6) rotate(24)"/>
+                <!-- boîtier rivé -->
+                <path d="M2 110 A98 98 0 0 1 198 110 Z" fill="url(#m-steel)" stroke="#111" stroke-width="2"/>
+                <path d="M12 110 A88 88 0 0 1 188 110 Z" fill="#141416" stroke="#000" stroke-width="2"/>
+                <g fill="#c9ccd2" stroke="#2a2d32" stroke-width="1">
+                    <circle cx="9" cy="104" r="2.6"/><circle cx="191" cy="104" r="2.6"/>
+                    <circle cx="30" cy="47" r="2.6"/><circle cx="170" cy="47" r="2.6"/>
+                    <circle cx="100" cy="16" r="2.6"/>
+                    <circle cx="61" cy="23" r="2.6"/><circle cx="139" cy="23" r="2.6"/>
+                </g>
+                <!-- cadran -->
+                <g filter="url(#m-grunge)">
+                    <path d="M24 104 A76 76 0 0 1 62 38.2" stroke="#b32e2e" stroke-width="18" fill="none"/>
+                    <path d="M62 38.2 A76 76 0 0 1 138 38.2" stroke="#b58938" stroke-width="18" fill="none"/>
+                    <path d="M138 38.2 A76 76 0 0 1 176 104" stroke="#49b649" stroke-width="18" fill="none"/>
+                </g>
+                <path d="M14 104 A86 86 0 0 1 186 104" stroke="#000" stroke-opacity=".6" stroke-width="2" fill="none"/>
+                <text x="38" y="100" class="m-lbl">HUÉ</text>
+                <text x="162" y="100" class="m-lbl" text-anchor="end">TING</text>
+                <text x="100" y="86" class="m-face" text-anchor="middle">DING</text>
+                <g id="needle" transform="rotate(0 100 104)">
+                    <path d="M96.5 108 L100 26 L103.5 108 Z" fill="#f4f1e8" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>
+                </g>
+                <circle cx="100" cy="104" r="10" fill="url(#m-steel)" stroke="#000" stroke-width="2"/>
+                <circle cx="100" cy="104" r="3.5" fill="#1b1b1e"/>
+            </svg>
+        </div>
+
+        <div id="hint" class="hid">Appuie sur <kbd>Espace</kbd> ou touche l'écran quand le triangle arrive sur la cible</div>
+        <div id="banner">
+            <svg class="banner-arc" viewBox="0 0 1000 190" aria-hidden="false">
+                <defs>
+                    <path id="arc-path" d="M10 170 Q500 30 990 170"/>
+                    <linearGradient id="banner-fire" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fffbe0"/>
+                        <stop offset=".45" stop-color="#ffd23a"/>
+                        <stop offset="1" stop-color="#e0560a"/>
+                    </linearGradient>
+                    <filter id="b-grain">
+                        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="2" result="n"/>
+                        <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 .9" result="m"/>
+                        <feComposite in="SourceGraphic" in2="m" operator="in" result="t"/>
+                        <feOffset in="SourceAlpha" dx="7" dy="8" result="o"/>
+                        <feFlood flood-color="#0b0b0c"/>
+                        <feComposite in2="o" operator="in" result="sh"/>
+                        <feMerge><feMergeNode in="sh"/><feMergeNode in="t"/></feMerge>
+                    </filter>
+                </defs>
+                <text class="banner-text" filter="url(#b-grain)"><textPath href="#arc-path" startOffset="50%" text-anchor="middle" id="banner-big"></textPath></text>
+            </svg>
+            <span id="banner-small"></span>
+        </div>
+    </div>
+
+    <!-- Écran titre -->
+    <section id="title" class="overlay">
+        <svg class="logo-tri" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+                <linearGradient id="lg-gold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fffbe9"/>
+                    <stop offset=".35" stop-color="#e8c25e"/>
+                    <stop offset=".55" stop-color="#fff4cc"/>
+                    <stop offset=".8" stop-color="#a87a22"/>
+                    <stop offset="1" stop-color="#f7e39b"/>
+                </linearGradient>
+            </defs>
+            <line x1="50" y1="2" x2="50" y2="16" stroke="#cfc6b8" stroke-width="2"/>
+            <path d="M16 74 L50 16 L86 84 H26" fill="none" stroke="url(#lg-gold)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="logo">Triangle<br>Hero</h1>
+        <p class="tagline">L'orchestre est fauché. L'électricité aussi.</p>
+        <p class="press">Appuie sur <kbd>Espace</kbd> pour monter sur scène</p>
+    </section>
+
+    <!-- Histoire -->
+    <section id="story" class="overlay" hidden>
+        <div class="panel plaque story">
+            <p class="kicker">Auditorium municipal · ce soir, 20 h</p>
+            <h2>L'orchestre joue sa survie</h2>
+            <p>Depuis l'arrivée des concerts <b>CandleLight</b>, plus personne n'achète de billets pour l'orchestre symphonique. Les factures s'empilent, et la compagnie d'électricité coupe le courant de l'auditorium sans prévenir.</p>
+            <p>Ce soir, il faut remplir la caisse. Tu es au triangle.</p>
+            <ul class="rules">
+                <li><b>Lumières allumées :</b> frappe quand le triangle atteint la cible.</li>
+                <li><b>Panne de courant :</b> tout s'éteint, mais l'orchestre continue. Garde le tempo, compte dans ta tête, frappe à l'aveugle.</li>
+                <li><b>Retour du courant :</b> on fait les comptes. Une note réussie dans le noir rapporte le double.</li>
+            </ul>
+            <button id="story-btn" class="btn big">Monter sur scène</button>
+            <p class="muted">ou <kbd>Espace</kbd></p>
+        </div>
+    </section>
+
+    <!-- Choix de la chanson -->
+    <section id="setlist" class="overlay" hidden>
+        <div class="panel plaque">
+            <h2>Setlist</h2>
+            <ul id="song-list"></ul>
+            <input type="file" id="file-input" accept="audio/*,.mid,.midi" hidden>
+
+            <div class="options">
+                <div class="opt">
+                    <span class="opt-name">Record : <b id="best-val">1000</b></span>
+                    <button id="wipe" class="btn ghost small">Effacer</button>
+                </div>
+            </div>
+
+            <button id="play-btn" class="btn big">Jouer</button>
+            <p class="muted">ou <kbd>Espace</kbd> · <kbd>↑</kbd><kbd>↓</kbd> pour choisir</p>
+        </div>
+    </section>
+
+    <!-- Pause -->
+    <section id="pause" class="overlay" hidden>
+        <h2 class="big-h">Pause</h2>
+        <p class="muted">Le triangle attend. Il est patient. C'est un triangle.</p>
+        <div class="row">
+            <button id="resume-btn" class="btn">Reprendre</button>
+            <button id="quit-btn" class="btn ghost">Terminer le concert</button>
+        </div>
+    </section>
+
+    <!-- Résultats -->
+    <section id="results" class="overlay" hidden>
+        <h2 class="big-h" id="res-title">Hué par la foule</h2>
+        <p class="muted" id="res-sub">La sécurité a confisqué ton triangle.</p>
+        <div id="res-rating" aria-label="Note"></div>
+        <div class="stats plaque">
+            <div><span>Recettes</span><b id="res-score">0</b></div>
+            <div><span>Précision</span><b id="res-acc">0 %</b></div>
+            <div><span>À l'aveugle</span><b id="res-blind">0 / 0</b></div>
+            <div><span>Meilleure série</span><b id="res-streak">0</b></div>
+        </div>
+        <p class="record" id="res-record" hidden>Nouveau record !</p>
+        <div class="row">
+            <button id="retry-btn" class="btn">Rejouer</button>
+            <button id="menu-btn" class="btn ghost">Changer de chanson</button>
+        </div>
+    </section>
+
+    <div id="loading" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
+    <script src="midi.js"></script>
+    <script src="midi-player.js"></script>
+    <script src="game.js"></script>
+    <!-- Rendu 3D (Three.js / WebGL). S'il ne se charge pas, le jeu garde son rendu 2D. -->
+    <script type="importmap">
+        { "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        } }
+    </script>
+    <script type="module" src="renderer3d.js"></script>
+</body>
+</html>
